@@ -1,0 +1,85 @@
+#include <windows.h>
+#include <gdiplus.h>
+#pragma comment (lib,"Gdiplus.lib")
+
+using namespace Gdiplus;
+
+// Path to your Doge image file (JPEG/PNG)
+#define DOGE_IMAGE_PATH L"doge.jpg"
+#define MEME_TEXT L"YOUR PC IS DOGE CURRENTLY"
+
+LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
+    static Image* dogeImg = NULL;
+
+    switch(uMsg) {
+        case WM_CREATE:
+            // Initialize GDI+ image once
+            dogeImg = new Image(DOGE_IMAGE_PATH);
+            break;
+        case WM_PAINT: {
+            PAINTSTRUCT ps;
+            HDC hdc = BeginPaint(hwnd, &ps);
+
+            // GDI+ graphic context
+            Graphics graphics(hdc);
+
+            // Draw Doge image (scales to fit half the window)
+            if(dogeImg && dogeImg->GetLastStatus() == Ok) {
+                int winWidth = ps.rcPaint.right - ps.rcPaint.left;
+                int winHeight = ps.rcPaint.bottom - ps.rcPaint.top;
+                graphics.DrawImage(dogeImg, winWidth/4, winHeight/10, winWidth/2, winHeight/2);
+            }
+
+            // Draw the meme text
+            FontFamily fontFamily(L"Comic Sans MS");
+            Font font(&fontFamily, 28, FontStyleBold, UnitPixel);
+            SolidBrush yellowBrush(Color(255, 255, 215, 0));
+            PointF pointF(40.0f, 300.0f);
+
+            graphics.DrawString(MEME_TEXT, -1, &font, pointF, &yellowBrush);
+            EndPaint(hwnd, &ps);
+            break;
+        }
+        case WM_DESTROY:
+            delete dogeImg;
+            PostQuitMessage(0);
+            break;
+        default: return DefWindowProc(hwnd, uMsg, wParam, lParam);
+    }
+    return 0;
+}
+
+int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int nCmdShow) {
+    GdiplusStartupInput gdiplusStartupInput;
+    ULONG_PTR gdiplusToken;
+    GdiplusStartup(&gdiplusToken, &gdiplusStartupInput, NULL);
+
+    // Window class
+    const wchar_t CLASS_NAME[] = L"DogeWindowClass";
+    WNDCLASS wc = { };
+    wc.lpfnWndProc = WindowProc;
+    wc.hInstance = hInst;
+    wc.lpszClassName = CLASS_NAME;
+    wc.hbrBackground = (HBRUSH)(COLOR_WINDOW);
+
+    RegisterClass(&wc);
+
+    // Create window
+    HWND hwnd = CreateWindowEx(
+        0, CLASS_NAME, L"Doge.exe 😎", WS_OVERLAPPEDWINDOW,
+        CW_USEDEFAULT, CW_USEDEFAULT, 600, 400,
+        NULL, NULL, hInst, NULL);
+
+    ShowWindow(hwnd, nCmdShow);
+
+    // Main message loop
+    MSG msg = { };
+    while (GetMessage(&msg, NULL, 0, 0)) {
+        TranslateMessage(&msg);
+        DispatchMessage(&msg);
+    }
+
+    GdiplusShutdown(gdiplusToken);
+    return 0;
+}
+// Enjoy :D
